@@ -1,0 +1,162 @@
+/**
+ * Copyright (c) 2016 DeepCortex GmbH <legal@eventql.io>
+ * Authors:
+ *   - Paul Asmuth <paul@eventql.io>
+ *
+ * This program is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU Affero General Public License ("the license") as
+ * published by the Free Software Foundation, either version 3 of the License,
+ * or any later version.
+ *
+ * In accordance with Section 7(e) of the license, the licensing of the Program
+ * under the license does not imply a trademark license. Therefore any rights,
+ * title and interest in our trademarks remain entirely with us.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the license for more details.
+ *
+ * You can be released from the requirements of the license by purchasing a
+ * commercial license. Buying such a license is mandatory as soon as you develop
+ * commercial activities involving this program without disclosing the source
+ * code of your own applications
+ */
+package eventql;
+import 'eventql/db/partition_state.proto';
+import 'eventql/db/table_config.proto';
+
+enum MetadataOperationType {
+  METAOP_REMOVE_DEAD_SERVERS = 4;
+  METAOP_SPLIT_PARTITION = 5;
+  METAOP_FINALIZE_SPLIT = 6;
+  METAOP_JOIN_SERVERS = 7;
+  METAOP_FINALIZE_JOIN = 8;
+  METAOP_CREATE_PARTITION = 9;
+};
+
+message PartitionDiscoveryRequest {
+  required string db_namespace = 1;
+  required string table_id = 2;
+  required uint64 min_txnseq = 3;
+  required bytes partition_id = 4;
+  optional bytes keyrange_begin = 5;
+  optional bytes keyrange_end = 6;
+  required string requester_id = 7;
+  optional bool lookup_by_id = 8;
+};
+
+message PartitionDiscoveryReplicationTarget {
+  required string server_id = 1;
+  required uint64 placement_id = 2;
+  required bytes partition_id = 5;
+  optional bytes keyrange_begin = 3;
+  optional bytes keyrange_end = 4;
+  optional bool is_joining = 6;
+  optional string legacy_token = 7;
+}
+
+message PartitionDiscoveryResponse {
+  required PartitionLifecycleState code = 1;
+  required bytes txnid = 2;
+  required uint64 txnseq = 3;
+  repeated PartitionDiscoveryReplicationTarget replication_targets = 4;
+  optional bytes keyrange_begin = 5;
+  optional bytes keyrange_end = 6;
+  optional bool is_splitting = 7;
+  repeated bytes split_partition_ids = 8;
+};
+
+message PartitionListRequest {
+  required string db_namespace = 1;
+  required string table_id = 2;
+  required bytes keyrange_begin = 3;
+  required bytes keyrange_end = 4;
+};
+
+message PartitionListResponseEntry {
+  required bytes partition_id = 1;
+  repeated string servers = 2;
+  optional bytes keyrange_begin = 3;
+  optional bytes keyrange_end = 4;
+};
+
+message PartitionListResponse {
+  repeated PartitionListResponseEntry partitions = 1;
+};
+
+message PartitionFindRequest {
+  required string db_namespace = 1;
+  required string table_id = 2;
+  required bytes key = 3;
+  required bool allow_create = 4;
+  optional uint64 min_sequence_number = 5;
+  optional KeyspaceType keyspace = 6;
+};
+
+message PartitionFindResponse {
+  required bytes partition_id = 1;
+  optional uint64 sequence_number = 3;
+  optional bytes partition_keyrange_begin = 4;
+  optional bytes partition_keyrange_end = 5;
+  repeated PartitionWriteTarget write_targets = 6;
+};
+
+message MetadataOperationEnvelope {
+  required string db_namespace = 1;
+  required string table_id = 2;
+  required bytes input_txid = 4;
+  required bytes output_txid = 5;
+  required MetadataOperationType optype = 3;
+  optional bytes opdata = 6;
+};
+
+message MetadataOperationResult {
+  required bytes metadata_file_checksum = 1;
+  optional bytes metadata_txnid = 2;
+  optional uint64 metadata_txnseq = 3;
+};
+
+message RemoveDeadServersOperation {
+  repeated string server_ids = 1;
+};
+
+message SplitPartitionOperation {
+  required bytes partition_id = 1;
+  required bytes split_point = 2;
+  repeated string split_servers_low = 3;
+  repeated string split_servers_high = 4;
+  required bytes split_partition_id_low = 5;
+  required bytes split_partition_id_high = 6;
+  required uint64 placement_id = 7;
+  optional bool finalize_immediately = 8;
+};
+
+message FinalizeSplitOperation {
+  required bytes partition_id = 1;
+};
+
+message JoinServerOperation {
+  required bytes partition_id = 1;
+  required string server_id = 2;
+  required uint64 placement_id = 3;
+};
+
+message JoinServersOperation {
+  repeated JoinServerOperation ops = 1;
+};
+
+message FinalizeJoinOperation {
+  required bytes partition_id = 1;
+  required string server_id = 2;
+  required uint64 placement_id = 3;
+};
+
+message CreatePartitionOperation {
+  required bytes partition_id = 1;
+  required bytes begin = 2;
+  optional bytes end = 3;
+  repeated string servers = 4;
+  required uint64 placement_id = 5;
+};
+
+

@@ -1,0 +1,9 @@
+*.dSYM
+test_evql_*
+evql
+evqlbench
+evqld
+evqlctl
+evqlslap
+cstable_tool
+mysql2evql
